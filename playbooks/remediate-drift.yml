@@ -1,0 +1,10 @@
+---
+- name: Explicitly restore Git-defined payment workload state
+  hosts: localhost
+  gather_facts: false
+  vars:
+    drift_manifest: kubernetes/payment-service/stable.yml
+  tasks:
+    - name: Reapply desired state only after an operator has reviewed drift
+      ansible.builtin.command: kubectl apply -f {{ drift_manifest }}
+      changed_when: "'configured' in stdout or 'created' in stdout"

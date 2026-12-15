@@ -1,0 +1,8 @@
+---
+- name: Validate a candidate payment configuration without publishing it
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Validate candidate configuration
+      ansible.builtin.command: python scripts/validate_config.py {{ config_file }}
+      changed_when: false
