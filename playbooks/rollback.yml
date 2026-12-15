@@ -1,0 +1,10 @@
+---
+- name: Restore payment configuration after an unhealthy canary
+  hosts: localhost
+  gather_facts: false
+  vars:
+    last_known_good_config: config/last-known-good.yml
+    failed_config_version: unknown
+    rollback_reason: manual rollback request
+  roles:
+    - config-rollback

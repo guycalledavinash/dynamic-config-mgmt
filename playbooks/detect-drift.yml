@@ -1,0 +1,8 @@
+---
+- name: Report Kubernetes drift without modifying live resources
+  hosts: localhost
+  gather_facts: false
+  vars:
+    drift_manifest: kubernetes/payment-service/stable.yml
+  roles:
+    - drift-detection

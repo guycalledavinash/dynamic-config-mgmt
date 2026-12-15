@@ -1,0 +1,7 @@
+version: invalid
+payment:
+  timeout_seconds: -5
+  retry_count: invalid
+  circuit_breaker_enabled: true
+cache:
+  max_stale_seconds: 300

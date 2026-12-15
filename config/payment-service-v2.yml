@@ -1,0 +1,8 @@
+version: v2
+payment:
+  timeout_seconds: 10
+  retry_count: 3
+  circuit_breaker_enabled: true
+  simulate_failure: false
+cache:
+  max_stale_seconds: 300

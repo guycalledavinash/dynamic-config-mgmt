@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "payment", "cache"],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "payment": {
+      "type": "object",
+      "required": ["timeout_seconds", "retry_count", "circuit_breaker_enabled", "simulate_failure"],
+      "properties": {
+        "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 60},
+        "retry_count": {"type": "integer", "minimum": 0, "maximum": 10},
+        "circuit_breaker_enabled": {"type": "boolean"},
+        "simulate_failure": {"type": "boolean"}
+      }
+    },
+    "cache": {
+      "type": "object",
+      "required": ["max_stale_seconds"],
+      "properties": {"max_stale_seconds": {"type": "integer", "minimum": 1, "maximum": 3600}}
+    }
+  }
+}

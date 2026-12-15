@@ -1,0 +1,32 @@
+---
+- name: Progressively route payment traffic to the canary
+  hosts: localhost
+  gather_facts: false
+  vars:
+    canary_stages: [10, 25, 50, 75, 100]
+    canary_weight: 10
+    canary_pause: false
+    canary_cancel: false
+  tasks:
+    - name: Stop rollout when explicitly cancelled
+      ansible.builtin.fail:
+        msg: Canary rollout was cancelled; no further stages will be applied.
+      when: canary_cancel | bool
+
+    - name: Apply requested canary stages with automatic rollback
+      block:
+        - name: Apply requested canary stage
+          ansible.builtin.include_role:
+            name: canary
+          vars:
+            canary_weight: "{{ item }}"
+          loop: "{{ canary_stages }}"
+          when: not canary_pause | bool
+      rescue:
+        - name: Restore last-known-good configuration after failed health check
+          ansible.builtin.include_role:
+            name: config-rollback
+          vars:
+            last_known_good_config: config/last-known-good.yml
+            failed_config_version: "{{ config_version }}"
+            rollback_reason: canary health check failed

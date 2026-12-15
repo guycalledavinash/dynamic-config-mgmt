@@ -1,0 +1,29 @@
+---
+- name: Validate the last-known-good configuration
+  ansible.builtin.command: python scripts/validate_config.py {{ last_known_good_config }}
+  changed_when: false
+
+- name: Render last-known-good configuration
+  ansible.builtin.command: python scripts/render_config.py {{ last_known_good_config }} --output /tmp/payment-config-rollback.json
+  changed_when: false
+
+- name: Restore the last-known-good ConfigMap idempotently
+  ansible.builtin.shell: >-
+    kubectl -n {{ kubectl_namespace }} create configmap payment-config
+    --from-file=payment.json=/tmp/payment-config-rollback.json
+    --dry-run=client -o yaml | kubectl apply -f -
+  changed_when: "'configured' in stdout or 'created' in stdout"
+
+- name: Stop canary traffic while recovery is verified
+  ansible.builtin.command: >-
+    kubectl -n {{ kubectl_namespace }} annotate ingress payment-canary
+    nginx.ingress.kubernetes.io/canary-weight=0 --overwrite
+  changed_when: true
+
+- name: Record failed version and rollback reason without secrets
+  ansible.builtin.shell: >-
+    kubectl -n {{ kubectl_namespace }} create configmap config-rollout-audit
+    --from-literal=failed_version={{ failed_config_version }}
+    --from-literal=rollback_reason={{ rollback_reason }}
+    --dry-run=client -o yaml | kubectl apply -f -
+  changed_when: "'configured' in stdout or 'created' in stdout"

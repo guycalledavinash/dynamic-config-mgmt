@@ -1,0 +1,14 @@
+---
+- name: Compare live resource with Git-defined desired state without changing it
+  ansible.builtin.command: kubectl diff -f {{ drift_manifest }}
+  register: drift_result
+  changed_when: false
+  failed_when: drift_result.rc not in [0, 1]
+
+- name: Produce readable drift report
+  ansible.builtin.debug:
+    msg: "{{ 'No drift detected.' if drift_result.rc == 0 else drift_result.stdout }}"
+
+- name: Mark drift status for callers
+  ansible.builtin.set_fact:
+    drift_detected: "{{ drift_result.rc == 1 }}"
