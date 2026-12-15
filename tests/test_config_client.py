@@ -26,6 +26,11 @@ class Response:
         return json.dumps(VALID).encode("utf-8")
 
 
+class InvalidResponse(Response):
+    def read(self):
+        return b'{"version":"broken"}'
+
+
 class ConfigClientTests(unittest.TestCase):
     def test_provider_config_is_cached_and_used_during_outage(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -42,4 +47,13 @@ class ConfigClientTests(unittest.TestCase):
             cache = Path(directory) / "payment.json"
             cache.write_text(json.dumps(VALID), encoding="utf-8")
             client = ConfigClient("http://provider/v1/config/payment", cache)
-            self.assertEqual(client.config["version"], "v1")
+            with patch("services.config_client.urlopen", return_value=InvalidResponse()):
+                self.assertEqual(client.refresh()["version"], "v1")
+            self.assertEqual(client.status()["source"], "last-known-good-cache")
+
+    def test_startup_without_provider_or_cache_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = ConfigClient("http://provider/v1/config/payment", Path(directory) / "missing.json")
+            with patch("services.config_client.urlopen", side_effect=URLError("offline")):
+                self.assertIsNone(client.refresh())
+            self.assertFalse(client.status()["available"])
