@@ -8,6 +8,8 @@ from urllib.request import urlopen
 
 
 def validate_config(config):
+    if not isinstance(config, dict):
+        raise ValueError("configuration must be a mapping")
     payment = config.get("payment", {})
     cache = config.get("cache", {})
     if not isinstance(config.get("version"), str) or not config["version"]:

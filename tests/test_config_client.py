@@ -31,6 +31,11 @@ class InvalidResponse(Response):
         return b'{"version":"broken"}'
 
 
+class NonMappingResponse(Response):
+    def read(self):
+        return b'[]'
+
+
 class ConfigClientTests(unittest.TestCase):
     def test_provider_config_is_cached_and_used_during_outage(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -48,6 +53,8 @@ class ConfigClientTests(unittest.TestCase):
             cache.write_text(json.dumps(VALID), encoding="utf-8")
             client = ConfigClient("http://provider/v1/config/payment", cache)
             with patch("services.config_client.urlopen", return_value=InvalidResponse()):
+                self.assertEqual(client.refresh()["version"], "v1")
+            with patch("services.config_client.urlopen", return_value=NonMappingResponse()):
                 self.assertEqual(client.refresh()["version"], "v1")
             self.assertEqual(client.status()["source"], "last-known-good-cache")
 
