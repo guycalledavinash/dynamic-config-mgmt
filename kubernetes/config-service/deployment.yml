@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-provider
+  namespace: dynamic-config
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-provider
+  template:
+    metadata:
+      labels:
+        app: config-provider
+    spec:
+      containers:
+        - name: config-provider
+          image: dynamic-config-poc:local
+          imagePullPolicy: Never
+          command: ["python", "config_provider.py"]
+          env:
+            - name: CONFIG_FILE
+              value: /config/payment.json
+          ports:
+            - containerPort: 8081
+          volumeMounts:
+            - name: payment-config
+              mountPath: /config
+              readOnly: true
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8081}
+      volumes:
+        - name: payment-config
+          configMap:
+            name: payment-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-provider
+  namespace: dynamic-config
+spec:
+  selector:
+    app: config-provider
+  ports:
+    - port: 8081
+      targetPort: 8081

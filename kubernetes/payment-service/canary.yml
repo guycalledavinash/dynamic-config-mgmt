@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-canary
+  namespace: dynamic-config
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: payment-service, track: canary}
+  template:
+    metadata:
+      labels: {app: payment-service, track: canary}
+    spec:
+      containers:
+        - name: payment-service
+          image: dynamic-config-poc:local
+          imagePullPolicy: Never
+          env:
+            - name: CONFIG_PROVIDER_URL
+              value: http://config-provider:8081/v1/config/payment
+            - name: CONFIG_CACHE_FILE
+              value: /cache/payment.json
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
