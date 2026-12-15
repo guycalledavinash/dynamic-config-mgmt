@@ -1,0 +1,8 @@
+all:
+  hosts:
+    localhost:
+      ansible_connection: local
+  vars:
+    kubectl_namespace: dynamic-config
+    config_file: config/payment-service.yml
+    config_version: "v1"

@@ -1,0 +1,27 @@
+services:
+  config-provider:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    command: python config_provider.py
+    environment:
+      CONFIG_FILE: /config/payment.json
+    volumes:
+      - ./config/generated/payment.json:/config/payment.json:ro
+    ports:
+      - "8081:8081"
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    environment:
+      CONFIG_PROVIDER_URL: http://config-provider:8081/v1/config/payment
+      CONFIG_CACHE_FILE: /cache/payment.json
+    volumes:
+      - payment-cache:/cache
+    ports:
+      - "8080:8080"
+    depends_on:
+      - config-provider
+volumes:
+  payment-cache:
