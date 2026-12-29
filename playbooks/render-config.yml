@@ -1,0 +1,30 @@
+---
+- name: Validate the selected configuration before rendering
+  ansible.builtin.import_playbook: validate-config.yml
+
+- name: Generate payment-service Kubernetes ConfigMap
+  hosts: localhost
+  gather_facts: false
+  vars:
+    config_file: config/payment-service.yml
+    output_file: build/payment-service-config.yml
+  tasks:
+    - name: Ensure local build directory exists
+      ansible.builtin.file:
+        path: "{{ output_file | dirname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Read validated configuration as YAML text
+      ansible.builtin.set_fact:
+        config_content: "{{ lookup('ansible.builtin.file', config_file) }}"
+
+    - name: Render Kubernetes ConfigMap locally
+      ansible.builtin.template:
+        src: templates/payment-configmap.yml.j2
+        dest: "{{ output_file }}"
+        mode: "0644"
+
+    - name: Report generated manifest path
+      ansible.builtin.debug:
+        msg: "Generated {{ output_file }}"
