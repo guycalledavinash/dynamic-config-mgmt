@@ -1,0 +1,7 @@
+service:
+  name: payment-service
+
+payment:
+  timeout_seconds: 5
+  retry_count: 3
+  circuit_breaker_enabled: true
