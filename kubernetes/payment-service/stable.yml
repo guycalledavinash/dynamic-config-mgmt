@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-stable
+  namespace: dynamic-config
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: payment-service, track: stable}
+  template:
+    metadata:
+      labels: {app: payment-service, track: stable}
+    spec:
+      containers:
+        - name: payment-service
+          image: dynamic-config-poc:local
+          imagePullPolicy: Never
+          env:
+            - name: CONFIG_PROVIDER_URL
+              value: http://config-provider:8081/v1/config/payment
+            - name: CONFIG_CACHE_FILE
+              value: /cache/payment.json
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config-cache
+              mountPath: /cache
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+      volumes:
+        - name: config-cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-stable
+  namespace: dynamic-config
+spec:
+  selector: {app: payment-service, track: stable}
+  ports:
+    - port: 8080
+      targetPort: 8080

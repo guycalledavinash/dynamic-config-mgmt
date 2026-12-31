@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-config
+  namespace: dynamic-config
+  labels:
+    app.kubernetes.io/managed-by: ansible
+data:
+  payment.json: |
+    {"version":"v1","payment":{"timeout_seconds":5,"retry_count":3,"circuit_breaker_enabled":true,"simulate_failure":false},"cache":{"max_stale_seconds":300}}

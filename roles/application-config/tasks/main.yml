@@ -1,0 +1,20 @@
+---
+- name: Validate requested configuration before publishing
+  ansible.builtin.command: python scripts/validate_config.py {{ config_file }}
+  changed_when: false
+
+- name: Render provider configuration as JSON
+  ansible.builtin.command: python scripts/render_config.py {{ config_file }} --output /tmp/payment-config.json
+  changed_when: false
+
+- name: Apply versioned payment configuration ConfigMap
+  ansible.builtin.shell: >-
+    kubectl -n {{ kubectl_namespace }} create configmap payment-config
+    --from-file=payment.json=/tmp/payment-config.json
+    --dry-run=client -o yaml | kubectl apply -f -
+  changed_when: "'configured' in stdout or 'created' in stdout"
+
+- name: Wait for provider to observe the ConfigMap projection
+  ansible.builtin.pause:
+    seconds: 5
+  changed_when: false

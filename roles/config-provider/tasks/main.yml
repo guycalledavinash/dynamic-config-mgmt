@@ -1,0 +1,7 @@
+---
+- name: Apply namespace and configuration provider
+  ansible.builtin.command: kubectl apply -f {{ item }}
+  loop:
+    - kubernetes/namespace.yml
+    - kubernetes/config-service/deployment.yml
+  changed_when: "'configured' in stdout or 'created' in stdout"

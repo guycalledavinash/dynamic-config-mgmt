@@ -1,0 +1,38 @@
+---
+- name: Require locally supplied mock database credentials
+  ansible.builtin.assert:
+    that:
+      - lookup('env', 'DB_USERNAME') | length > 0
+      - lookup('env', 'DB_PASSWORD') | length > 0
+    fail_msg: Set DB_USERNAME and DB_PASSWORD in the local environment; do not pass credentials as arguments.
+  no_log: true
+
+- name: Validate next credentials before changing the active secret
+  ansible.builtin.command: python scripts/validate_db_credentials.py
+  environment:
+    DB_USERNAME: "{{ lookup('env', 'DB_USERNAME') }}"
+    DB_PASSWORD: "{{ lookup('env', 'DB_PASSWORD') }}"
+  changed_when: false
+  no_log: true
+
+- name: Render protected next-credential Secret manifest
+  ansible.builtin.template:
+    src: secret.yml.j2
+    dest: /tmp/database-credentials-next.yml
+    mode: "0600"
+  no_log: true
+
+- name: Stage next database credentials in Kubernetes
+  ansible.builtin.command: kubectl apply -f /tmp/database-credentials-next.yml
+  changed_when: "'configured' in stdout or 'created' in stdout"
+  no_log: true
+
+- name: Verify the staged Secret exists without reading its values
+  ansible.builtin.command: kubectl -n {{ kubectl_namespace }} get secret database-credentials-next
+  changed_when: false
+
+- name: Remove protected temporary Secret manifest
+  ansible.builtin.file:
+    path: /tmp/database-credentials-next.yml
+    state: absent
+  no_log: true

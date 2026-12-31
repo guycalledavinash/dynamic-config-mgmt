@@ -1,0 +1,6 @@
+---
+- name: Validate and publish a payment configuration without restarting workloads
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - application-config

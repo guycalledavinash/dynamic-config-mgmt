@@ -1,0 +1,15 @@
+---
+- name: Deploy the local dynamic configuration POC
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - config-provider
+    - application-config
+  tasks:
+    - name: Apply payment workloads and ingress
+      ansible.builtin.command: kubectl apply -f {{ item }}
+      loop:
+        - kubernetes/payment-service/stable.yml
+        - kubernetes/payment-service/canary.yml
+        - kubernetes/ingress/payment.yml
+      changed_when: "'configured' in stdout or 'created' in stdout"

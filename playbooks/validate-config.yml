@@ -1,31 +1,8 @@
 ---
-- name: Validate payment-service configuration
+- name: Validate a candidate payment configuration without publishing it
   hosts: localhost
   gather_facts: false
-  vars:
-    config_file: config/payment-service.yml
   tasks:
-    - name: Read YAML configuration
-      ansible.builtin.set_fact:
-        payment_config: "{{ lookup('ansible.builtin.file', config_file) | from_yaml }}"
-
-    - name: Validate required fields, types, and ranges
-      ansible.builtin.assert:
-        that:
-          - payment_config is mapping
-          - payment_config.service is mapping
-          - payment_config.service.name is string
-          - payment_config.service.name | length > 0
-          - payment_config.payment is mapping
-          - payment_config.payment.timeout_seconds is integer
-          - payment_config.payment.timeout_seconds > 0
-          - payment_config.payment.timeout_seconds <= 60
-          - payment_config.payment.retry_count is integer
-          - payment_config.payment.retry_count >= 0
-          - payment_config.payment.retry_count <= 10
-          - payment_config.payment.circuit_breaker_enabled is boolean
-        fail_msg: >-
-          Invalid {{ config_file }}: expected service.name, an integer
-          timeout_seconds from 1-60, an integer retry_count from 0-10, and a
-          boolean circuit_breaker_enabled.
-        success_msg: "Configuration {{ config_file }} is valid."
+    - name: Validate candidate configuration
+      ansible.builtin.command: python scripts/validate_config.py {{ config_file }}
+      changed_when: false
